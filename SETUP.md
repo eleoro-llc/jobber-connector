@@ -175,7 +175,19 @@ If you changed anything, run `npm run deploy` again.
 
 `npm run deploy` (step 4) also built **`jobber-plugin.zip`** in the repository folder. It holds this install's connector address and the **Jobber assistant** skill, so one upload adds both. If the file is missing or the URL changed, rebuild it with `npm run package-plugin`.
 
-Tell the user where the file is (offer to open the folder). Then the user, in Claude (web is easiest: https://claude.ai):
+**Option A: you upload it for them (if you have a browser tool).** If your tools include a browser that can upload files (for example a built-in browser pane, or Claude in Chrome):
+
+1. Ask first, in plain words: *"I can add the Jobber plugin to your Claude account for you in the browser. You'd only click Allow Access at the end. Want me to?"* Go on only after a clear yes. This changes their Claude account, so the yes is required.
+2. Open https://claude.ai/customize/plugins/yours. If a sign-in page appears, ask the user to sign in there themselves. Never type their email, password or a code for them.
+3. Check that **Code execution and file creation** is on (**Settings → Capabilities**). If it's off, tell the user and ask before switching it on.
+4. Click **Add** → **Upload plugin**, and upload `jobber-plugin.zip` from the repository folder. Use its absolute path.
+5. Open the **eleoro-jobber** plugin. Under **Connectors**, click **Connect** on *eleoro-jobber*.
+6. The connector's page asks to confirm. Hand over here: the user clicks **Continue to Jobber**, signs in to Jobber and clicks **Allow Access** themselves. Don't click Allow Access or enter Jobber credentials for them.
+7. Take a screenshot or read the page to confirm the connector shows **Connected**.
+
+If anything goes wrong (menu names differ, the upload is refused, no browser), stop and switch to Option B. Don't hunt for workarounds.
+
+**Option B: the user uploads it.** Tell the user where the file is (offer to open the folder). Then the user, in Claude (web is easiest: https://claude.ai):
 
 1. Turns on **Code execution and file creation** under **Settings → Capabilities** (skills need it; it may be called *Create and edit files*).
 2. Opens **Plugins** in the sidebar (or https://claude.ai/customize/plugins/yours; if the sidebar says **Customize**, it's under Customize) → **Add** → **Upload plugin** → chooses `jobber-plugin.zip`.
