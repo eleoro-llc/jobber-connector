@@ -1,12 +1,12 @@
-# SETUP.md: install the Jobber connector for Claude
+# SETUP.md: install the Jobber connector for Claude and Gemini
 
-**This file is written for Claude Code.** The person you're helping wants to manage their Jobber business from Claude (claude.ai on the web, desktop and phone). They are probably not technical. You do the technical work; they only do the steps that need their own accounts, passwords or clicks.
+**This file is written for the AI coding agent doing the install** (normally Claude Code). The person you're helping wants to manage their Jobber business from **Claude** (claude.ai on the web, desktop and phone), **Gemini** (the Gemini app), or both. They are probably not technical. You do the technical work; they only do the steps that need their own accounts, passwords or clicks.
 
 When you're done, they will have:
 
 - Their own private Jobber connector running free on their own Cloudflare account
-- That connector added to Claude, signed in to their Jobber account
-- The **Jobber assistant** skill installed in Claude, which teaches Claude their daily workflows
+- That connector added to Claude and/or Gemini, signed in to their Jobber account
+- In Claude, also the **Jobber assistant** skill, which teaches Claude their daily workflows (Gemini gets the tools and the connector's built-in safety rules, not the skill)
 
 Expect about 20–30 minutes, mostly waiting on sign-ups.
 
@@ -14,6 +14,7 @@ Expect about 20–30 minutes, mostly waiting on sign-ups.
 
 ## How to work through this
 
+- **First, ask which assistant they use: Claude, Gemini, or both.** Steps 1–7 are the same for everyone. Then do step 8 for Claude and/or step 8G for Gemini.
 - **Explain, then do.** At the start, tell the user in 3–4 plain sentences what's going to happen and what you'll need from them (see "What the user needs" below). Before each step that needs them, say exactly what to click or type.
 - **Never ask the user to paste a password, Client Secret or token into the chat.** Secrets go in a terminal prompt (step 6) or a website, never in the conversation.
 - **The user signs up for accounts and accepts terms themselves.** You can open pages for them and tell them what to fill in.
@@ -24,7 +25,8 @@ Expect about 20–30 minutes, mostly waiting on sign-ups.
 ### What the user needs
 
 1. A **Jobber account where they're the owner or an admin**. Any plan works. Timesheets, expenses and custom fields need Connect, Grow or Plus.
-2. A **Claude account** (Free, Pro, Max, Team or Enterprise). Free allows one custom connector. On **Team/Enterprise**, an Owner of the Claude organization has to add the plugin (step 8); tell the user this early.
+2. **For Claude:** a Claude account (Free, Pro, Max, Team or Enterprise). Free allows one custom connector. On **Team/Enterprise**, an Owner of the Claude organization has to add the plugin (step 8); tell the user this early.
+   **For Gemini:** a Google account where the Gemini app shows **Settings → Connectors → + Custom** (https://gemini.google.com/customize/connectors). If they don't see it, their Gemini plan, Workspace admin or region may not offer custom connectors yet; check this early.
 3. An email address to sign up for **Cloudflare** (free) and the **Jobber Developer Center** (free).
 4. A computer with this repository on it. Node.js is installed in step 1 if it's missing.
 
@@ -209,9 +211,21 @@ Plugins added on the web also work in the Claude desktop and mobile apps.
 
 ---
 
-### Optional: also use it in Gemini
+## Step 8G: Add the connector to Gemini
 
-The same connector works in the Gemini app (the skill is Claude-only; the connector's built-in rules still apply). The user opens https://gemini.google.com/customize/connectors → **+ Custom**, pastes `<BASE URL>/mcp`, leaves Client ID and secret empty, saves, then signs in: **Continue to Jobber** → Jobber login → **Allow Access**. It's the same Jobber business, so the account lock doesn't get in the way.
+Do this if the user uses Gemini. There's no file to upload: Gemini connects straight to the connector's address.
+
+1. Get the address: it's **`<BASE URL>/mcp`**. `npm run deploy` printed it as "Connector URL" and saved the base in `.connector-url`. Show it to the user in a code block so it's easy to copy, e.g. `https://jobber-mcp.smith.workers.dev/mcp`.
+2. The user opens https://gemini.google.com/customize/connectors (or Gemini **Settings → Connectors**) and clicks **+ Custom**.
+3. Name: `Jobber`. Server URL: paste the address. **Leave Client ID and Client secret empty**, including under *Additional settings*. The connector registers Gemini automatically.
+4. Save, then **Connect**. A page from the connector asks to confirm. They click **Continue to Jobber**, sign in with their **regular Jobber login** and click **Allow Access**.
+5. Back in Gemini, the connector shows as connected. They may need to turn it on for a chat (look for the connectors/tools menu in the chat box).
+
+If your tools include a browser and the user is signed in to Gemini there, you may do steps 2–4 for them, but only after a clear yes. Never type their Google or Jobber credentials, and let them click **Allow Access** themselves.
+
+The same connector can be in Claude and Gemini at once: it's the same Jobber business, so the account lock doesn't get in the way.
+
+✅ **Check:** in a new Gemini chat with the connector on, the user asks *"Which Jobber account are you connected to?"* and Gemini answers with the business name.
 
 ---
 
@@ -233,7 +247,7 @@ Also tell them plainly:
 
 - Claude **asks before** archiving, deleting, closing jobs or writing off invoices.
 - Jobber's API **can't email or text clients**, send quotes or invoices, or record payments. Claude prepares drafts; they click **Send** in Jobber.
-- They can remove access at any time: in Claude (Settings → Connectors → Jobber → Disconnect), or in Jobber (Settings → Connected apps).
+- They can remove access at any time: in Claude (Settings → Connectors → Jobber → Disconnect), in Gemini (Settings → Connectors), or in Jobber (Settings → Connected apps).
 
 ---
 
@@ -273,6 +287,9 @@ The Jobber keys and sign-ins carry over. Deploy also rebuilds `jobber-plugin.zip
 | Tool error mentions permission or scope | That scope is off in the Developer Center app (step 5). Turn it on, save, then disconnect and reconnect in Claude so Jobber asks for the new permission. |
 | Timesheets, expenses or custom fields come back empty or with errors | The Jobber plan doesn't include them (needs Connect, Grow or Plus). |
 | Claude doesn't use the skill | Check that Code execution is on (step 8.1) and the plugin is switched on. Mentioning "Jobber" in the request helps. |
+| Gemini: no **+ Custom** under Connectors | Custom connectors aren't available on their Gemini account (plan, Workspace admin setting or region). Use Claude instead, or ask their Workspace admin. |
+| Gemini: error right after **Connect**, or "App not allowed" | Gemini's sign-in address isn't on the allowed list. Check `ALLOWED_REDIRECT_HOSTS` in `wrangler.jsonc` still includes the three `oauth-redirect*.googleusercontent.com` hosts, redeploy, and connect again. If Google changed its addresses, run `npm run logs` while connecting and add the host the error shows. |
+| Gemini connects but doesn't use the tools | Make sure the connector is switched on for that chat, and mention Jobber in the request. |
 | Something else | Run `npm run logs` and reproduce the problem in Claude; the errors print live. Press Ctrl-C to stop. |
 
 ---

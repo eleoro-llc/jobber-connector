@@ -1,6 +1,6 @@
 # Jobber connector for Claude, by eleoro
 
-Run your Jobber business from Claude: clients, requests, quotes, jobs, the schedule, invoices, timesheets and expenses, by just asking.
+Run your Jobber business from Claude or Gemini: clients, requests, quotes, jobs, the schedule, invoices, timesheets and expenses, by just asking.
 
 This is a self-hosted [MCP](https://modelcontextprotocol.io) server. You run your own copy for free on Cloudflare Workers, connect it to your own Jobber account, and add it to Claude as a custom connector. It works in Claude on the web, desktop and mobile. It also comes with a **Jobber assistant** skill that teaches Claude the day-to-day workflows of a home-service business.
 
@@ -53,7 +53,7 @@ This connector covers the rest of what the API allows: jobs, visits and scheduli
 
 ### Gemini
 
-The connector also works as a custom connector in the Gemini app (Settings → Connectors → + Custom, URL `<your Worker>/mcp`) and in Gemini CLI. The skill is Claude-only.
+The connector also works in the Gemini app as a custom connector, and in Gemini CLI. Tell the installer you use Gemini and it will give you your connector's address to paste under **Settings → Connectors → + Custom** (SETUP.md step 8G). You get all the tools and the connector's safety rules; the skill is Claude-only.
 
 ### What Jobber's API can't do (so neither can this)
 
