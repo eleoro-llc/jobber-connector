@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jobber-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    // Jobber API version (dated). Versions are supported for at least 12 months.
+    "JOBBER_API_VERSION": "2026-12-17",
+    // Set to "true" to let the raw jobber_graphql tool run mutations.
+    "ALLOW_RAW_MUTATIONS": "false",
+    // Where sign-in codes may be sent: Claude, the Gemini app (Google's OAuth redirect hosts), and localhost (Claude Code, Gemini CLI, testing).
+    "ALLOWED_REDIRECT_HOSTS": "claude.ai,claude.com,oauth-redirect.googleusercontent.com,oauth-redirect-sandbox.googleusercontent.com,oauth-redirect-test.googleusercontent.com,localhost,127.0.0.1"
+  },
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "REPLACE_WITH_KV_ID" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "MCP_OBJECT", "class_name": "JobberMCP" },
+      { "name": "JOBBER_TOKENS", "class_name": "JobberTokens" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["JobberMCP", "JobberTokens"] }]
+}

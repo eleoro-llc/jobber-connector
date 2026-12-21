@@ -1,0 +1,42 @@
+{
+  "name": "eleoro-jobber-connector",
+  "version": "1.0.0",
+  "description": "Self-hosted Jobber connector (MCP server) for Claude, on Cloudflare Workers",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "check": "tsc -p .",
+    "reset-account": "wrangler kv key delete --binding OAUTH_KV --remote config:locked_account_id",
+    "logs": "wrangler tail",
+    "package-plugin": "node scripts/package-plugin.mjs"
+  },
+  "keywords": [
+    "jobber",
+    "mcp",
+    "claude",
+    "cloudflare-workers"
+  ],
+  "author": "Eleoro LLC (https://eleoro.com)",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.37.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "graphql": "17.0.2",
+    "typescript": "7.1.2",
+    "wrangler": "4.176.1"
+  },
+  "private": true,
+  "homepage": "https://github.com/eleoro-llc/jobber-connector",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eleoro-llc/jobber-connector.git"
+  }
+}

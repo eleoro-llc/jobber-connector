@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+# Personal deploy config and local test artifacts
+wrangler.mine.jsonc
+schema/
+jobber-assistant-skill.zip
+.connector-url
+jobber-plugin.zip
