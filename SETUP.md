@@ -18,6 +18,7 @@ Expect about 20–30 minutes, mostly waiting on sign-ups.
 - **Explain, then do.** At the start, tell the user in 3–4 plain sentences what's going to happen and what you'll need from them (see "What the user needs" below). Before each step that needs them, say exactly what to click or type.
 - **Never ask the user to paste a password, Client Secret or token into the chat.** Secrets go in a terminal prompt (step 6) or a website, never in the conversation.
 - **The user signs up for accounts and accepts terms themselves.** You can open pages for them and tell them what to fill in.
+- **If you have a browser** (the Claude desktop app's built-in browser pane, or Claude in Chrome), use it for the web steps that offer an Option A (steps 5 and 8): you open the pages and fill in the forms; the user signs in and gives the final OK.
 - **Check each step before moving on.** Every step ends with a check. If it fails, use Troubleshooting at the bottom before improvising.
 - **Keep a short checklist** of the steps below and update it as you go, so the user always sees where they are.
 - Wrangler prints warnings about a CLI called `cf`. Ignore them; nothing here needs `cf`.
@@ -118,8 +119,9 @@ npm run deploy
 
 The connector needs its own private "app" in Jobber's Developer Center. It's free, needs no review, and only connects to the user's own account.
 
-1. The user signs up at https://developer.getjobber.com/signup (choose "Jobber Customer" as the developer type) and confirms their email. **This account is separate from their Jobber login.** Same email is fine.
-2. Once logged in to the Developer Center, go to **Apps** → **New**. Fill in:
+**If your tools include a browser** (the built-in browser pane in the Claude desktop app, or Claude in Chrome), use Option A. Don't just hand the user the field list: you open the pages and fill the form, and they only do the sign-up and the final OK. Use Option B only if you have no browser, or if Option A goes wrong.
+
+The form values are the same either way:
 
    | Field | Value |
    |---|---|
@@ -130,11 +132,24 @@ The connector needs its own private "app" in Jobber's Developer Center. It's fre
    | Short description | `Private connector for Claude` |
    | Logo, gallery, ToS, privacy links | leave blank (only needed to publish an app) |
 
-3. **Scopes:** switch **every** scope **ON**, and tick both **Read** and **Write** wherever they appear. For scopes marked *Optional* (Expenses, Custom Field Configurations, Timesheets, Vehicles and Equipment, Marketing), also tick **Optional**, so accounts on plans without those features can still connect. If the user wants Claude to be read-only, they can leave Write unticked; the write tools will then return permission errors.
-4. Leave **Refresh token rotation: ON**.
-5. Click **Save App**. The page reloads with an **Authorization** section showing a **Client ID** and **Client secret**.
+   - **Scopes:** switch **every** scope **ON**, and tick both **Read** and **Write** wherever they appear. For scopes marked *Optional* (Expenses, Custom Field Configurations, Timesheets, Vehicles and Equipment, Marketing), also tick **Optional**, so accounts on plans without those features can still connect. If the user wants Claude to be read-only, they can leave Write unticked; the write tools will then return permission errors.
+   - Leave **Refresh token rotation: ON**.
 
-If you have a browser tool and the user is logged in, you may fill the form for them. Otherwise walk them through it one field at a time.
+**Option A: you create the app in the browser.**
+
+1. Ask first, in plain words: *"I can set up the Jobber app for you in the browser. You'd only sign up for the Jobber Developer Center (I can't type passwords) and OK the form before I save it. Want me to?"* Go on only after a clear yes. Signing up creates an account, so the yes is required.
+2. Open https://developer.getjobber.com/signup in the browser. Tell the user to choose **Jobber Customer** as the developer type and sign up there themselves, then confirm their email. **This account is separate from their Jobber login.** Same email is fine. Never type their email, password or a verification code. If they already have a Developer Center account, open https://developer.getjobber.com and let them sign in. Wait until they say they're done.
+3. Go to **Apps** → **New** and fill in every field from the table above, then set the scopes and leave refresh token rotation on. Use the real BASE URL from step 4 for the Callback URL.
+4. Before saving, take a screenshot or read the form back, and show the user the app name, Callback URL and scopes. Click **Save App** only after they OK it. If the name is "already taken", add a word or number and ask again.
+5. The page reloads with an **Authorization** section showing a **Client ID** and **Client secret**. Leave this page open for step 6. Don't copy, read out or type the secret anywhere; the user pastes both values into the terminal themselves.
+
+If anything goes wrong (the page looks different, a field is missing, a CAPTCHA appears, or the browser can't reach the site), stop and switch to Option B from where you are. Don't hunt for workarounds.
+
+**Option B: the user creates the app.**
+
+1. The user signs up at https://developer.getjobber.com/signup (choose "Jobber Customer" as the developer type) and confirms their email. **This account is separate from their Jobber login.** Same email is fine.
+2. Once logged in to the Developer Center, they go to **Apps** → **New** and fill in the table above. Walk them through it one field at a time, with the real Callback URL in a code block so it's easy to copy.
+3. They set the scopes as above, leave refresh token rotation on, and click **Save App**. The page reloads with an **Authorization** section showing a **Client ID** and **Client secret**.
 
 ✅ **Check:** the app shows in **Manage Apps**, and its Callback URL matches `<BASE URL>/callback` exactly.
 

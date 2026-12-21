@@ -12,7 +12,7 @@ You don't need to be technical. Open [Claude Code](https://claude.com/claude-cod
 
 > Install the Jobber connector for me from https://github.com/eleoro-llc/jobber-connector
 
-Claude Code downloads it, deploys your private connector, and builds **one file, `jobber-plugin.zip`**, that adds both the connector and the skill to Claude. Along the way it tells you when to sign up for Cloudflare and Jobber's Developer Center, when to paste your Jobber keys (into a terminal prompt, never the chat), and when to click **Allow Access**. If Claude Code has a browser, it can upload the plugin to your Claude account for you, after asking; otherwise you upload the one file yourself. It takes about 20–30 minutes. The full steps are in [SETUP.md](SETUP.md).
+Claude Code downloads it, deploys your private connector, and builds **one file, `jobber-plugin.zip`**, that adds both the connector and the skill to Claude. Along the way it tells you when to sign up for Cloudflare and Jobber's Developer Center, when to paste your Jobber keys (into a terminal prompt, never the chat), and when to click **Allow Access**. If Claude Code has a browser, it can, after asking, fill in the Jobber Developer Center app form and upload the plugin to your Claude account for you; otherwise you upload the one file yourself. It takes about 20–30 minutes. The full steps are in [SETUP.md](SETUP.md).
 
 You need: a Jobber account where you're the owner or an admin; a Claude account (on Free you can add one custom connector; on Team/Enterprise an Owner adds it); and an email address for free Cloudflare and Jobber Developer Center sign-ups.
 
