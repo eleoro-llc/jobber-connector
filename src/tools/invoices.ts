@@ -49,6 +49,12 @@ const OUTSTANDING = G`query Outstanding($first: Int, $after: String, $filter: In
     nodes { id invoiceNumber subject invoiceStatus issuedDate dueDate amounts { total invoiceBalance } client { id name email phone } }
     pageInfo { hasNextPage endCursor } } }`;
 
+// Invoices closed as paid without a payment keep their balance. Largest balance first, so we can stop at the first zero.
+const PAID_WITH_BALANCE = G`query PaidWithBalance($first: Int, $after: String) {
+  invoices(first: $first, after: $after, filter: { status: paid }, sort: [{ key: INVOICE_BALANCE, direction: DESCENDING }]) {
+    nodes { id invoiceNumber subject invoiceStatus issuedDate receivedDate amounts { total invoiceBalance paymentsTotal } client { id name email phone } }
+    pageInfo { hasNextPage endCursor } } }`;
+
 const lineItem = z.object({
   name: z.string(),
   description: z.string().optional(),
@@ -91,7 +97,7 @@ export function registerInvoices(server: McpServer, ctx: Ctx) {
     name: "jobber_outstanding_invoices",
     title: "Who owes money (A/R aging)",
     description:
-      "All unpaid invoices (past due + awaiting payment) with balance and days overdue, grouped into aging buckets. Use for collections and 'who owes me'.",
+      "All unpaid invoices (past due + awaiting payment) with balance and days overdue, grouped into aging buckets. Use for collections and 'who owes me'. Also returns markedPaidWithBalance: invoices marked paid that still carry a balance, usually because no payment was recorded. They are NOT in totalOutstanding; report them separately and ask whether the money came in.",
     kind: "read",
     input: { maxInvoices: z.number().int().min(1).max(500).default(200) },
     run: async ({ maxInvoices }) => {
@@ -119,7 +125,28 @@ export function registerInvoices(server: McpServer, ctx: Ctx) {
         b.count++;
         b.total = Math.round((b.total + r.balance) * 100) / 100;
       }
-      return { totalOutstanding: Math.round(rows.reduce((s, r) => s + r.balance, 0) * 100) / 100, buckets, invoices: rows.slice(0, maxInvoices) };
+      const paid: any[] = [];
+      let after: string | undefined;
+      let more = false;
+      do {
+        const p = page((await ctx.q(PAID_WITH_BALANCE, { first: 50, after })).invoices);
+        const open = p.items.filter((i: any) => (i.amounts?.invoiceBalance ?? 0) > 0);
+        paid.push(...open);
+        more = open.length === p.items.length && !!p.nextCursor;
+        after = more ? p.nextCursor : undefined;
+      } while (after && paid.length < maxInvoices);
+      const sum = (list: any[]) => Math.round(list.reduce((s, i) => s + i.amounts.invoiceBalance, 0) * 100) / 100;
+      return {
+        totalOutstanding: sum(rows),
+        buckets,
+        invoices: rows.slice(0, maxInvoices),
+        markedPaidWithBalance: {
+          count: paid.length,
+          total: sum(paid),
+          incomplete: more || undefined,
+          invoices: paid.slice(0, maxInvoices).map((i) => ({ ...i, balance: i.amounts.invoiceBalance })),
+        },
+      };
     },
   });
 

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { type Ctx, G, tool, page, paging, clean, preview, confirmField, extraField, dateRange, range, accountTimezone } from "./helpers";
+import { type Ctx, G, tool, page, paging, nodes, clean, preview, confirmField, extraField, dateRange, range, accountTimezone } from "./helpers";
 
 const PRODUCTS = G`query Products($first: Int, $after: String, $searchTerm: String, $filter: ProductsFilterInput) {
   products(first: $first, after: $after, searchTerm: $searchTerm, filter: $filter) {
@@ -43,7 +43,6 @@ const SNAPSHOT = G`query Snapshot($since: ISO8601DateTime!) {
   quotesAwaiting: quotes(first: 1, filter: { status: awaiting_response }) { totalCount }
   quotesChangesRequested: quotes(first: 1, filter: { status: changes_requested }) { totalCount }
   quotesApproved: quotes(first: 1, filter: { status: approved }) { totalCount }
-  jobsToInvoice: jobs(first: 1, filter: { status: requires_invoicing }) { totalCount }
   jobsLate: jobs(first: 1, filter: { status: late }) { totalCount }
   jobsActionRequired: jobs(first: 1, filter: { status: action_required }) { totalCount }
   visitsToday: visits(first: 1, filter: { status: TODAY }) { totalCount }
@@ -54,12 +53,21 @@ const SNAPSHOT = G`query Snapshot($since: ISO8601DateTime!) {
   newClients: clients(first: 1, filter: { createdAt: { after: $since } }) { totalCount }
 }`;
 
+// Jobber keeps a job in "requires invoicing" with $0 left to bill, so count by the uninvoiced amount.
+const TO_INVOICE = G`query JobsToInvoice($after: String) {
+  jobs(first: 100, after: $after, filter: { status: requires_invoicing }) {
+    nodes { uninvoicedTotal } pageInfo { hasNextPage endCursor } } }`;
+const PAID_WITH_BALANCE = G`query SnapshotPaidWithBalance {
+  invoices(first: 50, filter: { status: paid }, sort: [{ key: INVOICE_BALANCE, direction: DESCENDING }]) {
+    nodes { amounts { invoiceBalance } } } }`;
+const MAX_JOB_PAGES = 5;
+
 export function registerBusiness(server: McpServer, ctx: Ctx) {
   tool(server, ctx, {
     name: "jobber_business_snapshot",
     title: "Business snapshot",
     description:
-      "Counts of what needs attention: new/open requests, quotes awaiting response or approved, jobs to invoice or late, today's and late visits, past-due and unpaid invoices, new clients. Good start for a daily brief.",
+      "Counts of what needs attention: new/open requests, quotes awaiting response or approved, jobs to invoice or late, today's and late visits, past-due and unpaid invoices, new clients. Good start for a daily brief. jobsToInvoice counts only jobs with money left to bill; jobsFlaggedNothingToBill are ones Jobber still flags but show $0 left. invoicesPaidWithBalance are marked paid but still carry a balance (counts up to 50).",
     kind: "read",
     input: { sinceDays: z.number().int().min(1).max(365).default(7).describe("Window for 'new' counts") },
     run: async ({ sinceDays }) => {
@@ -67,7 +75,21 @@ export function registerBusiness(server: McpServer, ctx: Ctx) {
       const d = await ctx.q(SNAPSHOT, { since });
       const out: Record<string, number> = {};
       for (const [k, v] of Object.entries(d)) out[k] = (v as any)?.totalCount ?? 0;
-      return { account: ctx.props.accountName, timezone: await accountTimezone(ctx), newSinceDays: sinceDays, counts: out };
+
+      let jobsToInvoice = 0;
+      let jobsFlaggedNothingToBill = 0;
+      let after: string | undefined;
+      let pages = 0;
+      do {
+        const p = page((await ctx.q(TO_INVOICE, { after })).jobs);
+        for (const j of p.items as any[]) (j.uninvoicedTotal ?? 0) > 0 ? jobsToInvoice++ : jobsFlaggedNothingToBill++;
+        after = p.nextCursor;
+      } while (after && ++pages < MAX_JOB_PAGES);
+      out.jobsToInvoice = jobsToInvoice;
+      out.jobsFlaggedNothingToBill = jobsFlaggedNothingToBill;
+      out.invoicesPaidWithBalance = nodes((await ctx.q(PAID_WITH_BALANCE)).invoices).filter((i: any) => (i.amounts?.invoiceBalance ?? 0) > 0).length;
+
+      return { account: ctx.props.accountName, jobCountIncomplete: after ? true : undefined, timezone: await accountTimezone(ctx), newSinceDays: sinceDays, counts: out };
     },
   });
 
